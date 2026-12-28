@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <rect width="400" height="300" fill="#C9ECFA"/>
+  <circle cx="60" cy="50" r="24" fill="#FFD75E"/>
+  <g fill="#fff"><ellipse cx="190" cy="46" rx="34" ry="12"/><ellipse cx="216" cy="38" rx="22" ry="11"/></g>
+  <path d="M0 190c60-30 130-30 200-8s140 14 200-12v130H0z" fill="#9BD983"/>
+  <rect y="208" width="400" height="92" fill="#86CC6C"/>
+  <!-- 나무 -->
+  <g>
+    <rect x="52" y="130" width="16" height="80" fill="#8E5A2C"/>
+    <circle cx="60" cy="112" r="44" fill="#4FA65A"/><circle cx="36" cy="132" r="26" fill="#5BB565"/><circle cx="86" cy="130" r="26" fill="#5BB565"/>
+    <rect x="330" y="120" width="16" height="90" fill="#8E5A2C"/>
+    <circle cx="338" cy="100" r="46" fill="#4FA65A"/><circle cx="312" cy="124" r="26" fill="#5BB565"/><circle cx="364" cy="122" r="26" fill="#5BB565"/>
+  </g>
+  <!-- 의자 -->
+  <g fill="#B9783F"><rect x="250" y="176" width="70" height="8" rx="3"/><rect x="250" y="192" width="70" height="8" rx="3"/><rect x="256" y="200" width="6" height="20"/><rect x="308" y="200" width="6" height="20"/></g>
+  <!-- 남자아이 -->
+  <g>
+    <path d="M176 214l-22 44" stroke="#2F4C8C" stroke-width="14" stroke-linecap="round"/>
+    <path d="M190 214l40 22" stroke="#2F4C8C" stroke-width="14" stroke-linecap="round"/>
+    <ellipse cx="150" cy="264" rx="14" ry="7" fill="#3B2A22"/>
+    <ellipse cx="238" cy="240" rx="14" ry="7" fill="#3B2A22" transform="rotate(25 238 240)"/>
+    <rect x="160" y="146" width="44" height="72" rx="16" fill="#F0705A"/>
+    <text x="182" y="192" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#fff" text-anchor="middle">7</text>
+    <path d="M164 160l-30 26M200 160l30 -14" stroke="#F3C9A5" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="182" cy="118" r="26" fill="#F3C9A5"/>
+    <path d="M156 114c0-22 52-26 52-2-12-10-36-10-52 2z" fill="#3B2A22"/>
+    <circle cx="174" cy="120" r="3" fill="#3B2A22"/><circle cx="192" cy="120" r="3" fill="#3B2A22"/>
+    <path d="M175 130q8 7 16 0" stroke="#3B2A22" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- 공 -->
+  <g>
+    <circle cx="278" cy="252" r="20" fill="#fff" stroke="#2A2A2A" stroke-width="3"/>
+    <path d="M278 242l9 7-3 11h-12l-3-11z" fill="#2A2A2A"/>
+    <path d="M278 242v-9M287 249l9-3M284 260l6 8M272 260l-6 8M269 249l-9-3" stroke="#2A2A2A" stroke-width="2.5"/>
+    <path d="M246 244h-16M248 256h-12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>
