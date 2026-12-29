@@ -4,7 +4,8 @@
   var code = '';
   var data = null;      // 서버에서 받은 것: rows, tasks, settings, models, callsToday
   var stats = null;     // 거른 기록으로 계산한 값
-  var view = { tab: 'summary', student: null, checkOpenOnly: true, checkShown: 30 };
+  var view = { tab: 'summary', student: null, checkOpenOnly: true, checkShown: 30, tryWho: 'TEST', tryTask: '', tryShown: '' };
+  var TEST_IDS = ['TEST', 'BTEST']; // "해 보기"에서 쓰는 번호. 계산에서 늘 뺀다.
   var LEVELS = QL.LEVEL_NAMES;
   var MODE_KO = { ladder: '질문 사다리', model: '완성 문장 제시' };
 
@@ -44,6 +45,7 @@
       if (!r.session) return false;
       if (from && String(r.time).slice(0, 10) < from) return false;
       var st = String(r.student).toUpperCase();
+      if (TEST_IDS.indexOf(st) >= 0) return false;
       return !skip.some(function (p) { return st.indexOf(p) === 0; });
     });
   }
@@ -56,9 +58,9 @@
   }
 
   function render() {
-    ['summary', 'students', 'tasks', 'check', 'settings'].forEach(function (t) { $('tab-' + t).hidden = t !== view.tab; });
+    ['summary', 'students', 'tasks', 'try', 'check', 'settings'].forEach(function (t) { $('tab-' + t).hidden = t !== view.tab; });
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.classList.toggle('is-on', b.dataset.tab === view.tab); });
-    ({ summary: renderSummary, students: renderStudents, tasks: renderTasks, check: renderCheck, settings: renderSettings })[view.tab]();
+    ({ summary: renderSummary, students: renderStudents, tasks: renderTasks, 'try': renderTry, check: renderCheck, settings: renderSettings })[view.tab]();
   }
 
   function taskById(id) { return data.tasks.filter(function (t) { return t.id === id; })[0] || null; }
@@ -175,26 +177,78 @@
       '<button id="newTaskBtn" class="btn-primary btn-mid">+ 새 과제</button></div>';
     if (!data.tasks.length) html += '<p class="empty">과제가 아직 없습니다.</p>';
     else {
-      html += '<div class="table-wrap"><table class="t-table"><thead><tr><th>과제</th><th>방식 (일반 / B)</th><th class="num">사다리 완성</th><th class="num">완성 문장 완성</th>' +
+      html += '<div class="table-wrap"><table class="t-table"><thead><tr><th>과제</th><th>방식 (번호 첫 글자별)</th><th class="num">사다리 완성</th><th class="num">완성 문장 완성</th>' +
         '<th class="num">평균 지수</th><th>첫 응답에 많이 빠진 정보</th><th></th></tr></thead><tbody>';
       data.tasks.forEach(function (t) {
         var s = stats.tasks[t.id] || { ladder: { n: 0, done: 0, idx: [] }, model: { n: 0, done: 0 }, missing: {} };
         var miss = Object.keys(s.missing).sort(function (a, b) { return s.missing[b] - s.missing[a]; }).slice(0, 2)
           .map(function (k) { return esc(k) + ' ' + s.missing[k] + '번'; }).join(', ');
         html += '<tr><td><b>' + esc(t.id) + '</b> ' + esc(t.title) + (t.use ? '' : ' <span class="pill off">숨김</span>') + '<br><small>' + esc(t.target) + '</small></td>' +
-          '<td><span class="pill ' + (t.mode === '사다리' ? 'ladder' : 'model') + '">' + esc(t.mode) + '</span> <span class="pill ' + (t.modeB === '사다리' ? 'ladder' : 'model') + '">' + esc(t.modeB) + '</span></td>' +
+          '<td><span class="pill ' + (t.mode === '사다리' ? 'ladder' : 'model') + '">일반: ' + esc(t.mode) + '</span> <span class="pill ' + (t.modeB === '사다리' ? 'ladder' : 'model') + '">B: ' + esc(t.modeB) + '</span>' +
+          (t.mode === t.modeB ? '<br><small>두 집단이 같은 방식(교차 없음)</small>' : '') + '</td>' +
           '<td class="num">' + (s.ladder.n ? s.ladder.done + '/' + s.ladder.n : '-') + '</td><td class="num">' + (s.model.n ? s.model.done + '/' + s.model.n : '-') + '</td>' +
           '<td class="num">' + num(Stats.avg(s.ladder.idx)) + '</td><td>' + (miss || '<small>-</small>') + '</td>' +
-          '<td><button class="btn-small" data-edit="' + esc(t.id) + '">고치기</button></td></tr>';
+          '<td><button class="btn-small" data-edit="' + esc(t.id) + '">고치기</button> ' + (t.use ? '<button class="btn-small" data-try="' + esc(t.id) + '">해 보기</button>' : '') + '</td></tr>';
       });
       html += '</tbody></table></div>';
     }
+    var same = data.tasks.filter(function (t) { return t.mode === t.modeB; });
+    if (same.length) {
+      html += '<p class="note" style="margin:14px 0 0">두 집단이 같은 방식을 쓰는 과제가 ' + same.length + '개 있습니다. 교차 실험을 하려면 B 번호의 방식을 반대로 맞춥니다. ' +
+        '<button id="crossBtn" class="btn-small">B 번호를 반대 방식으로 맞추기</button> <span id="crossMsg" class="error" hidden></span></p>';
+    }
     html += '</div>';
     $('tab-tasks').innerHTML = html;
+    if ($('crossBtn')) $('crossBtn').addEventListener('click', function () { crossAll(same); });
     $('newTaskBtn').addEventListener('click', function () { openTask(null); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-edit]'), function (b) {
       b.addEventListener('click', function () { openTask(taskById(b.dataset.edit)); });
     });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-try]'), function (b) {
+      b.addEventListener('click', function () { view.tryTask = b.dataset['try']; view.tab = 'try'; render(); });
+    });
+  }
+
+  // ---------- 해 보기: 학생 화면을 판정 칸과 함께 띄운다 ----------
+  function renderTry() {
+    var key = view.tryWho + '|' + view.tryTask + '|' + data.settings['수업 코드'];
+    if (view.tryShown === key && $('tryFrame')) return; // 탭을 오갈 때 하던 과제가 지워지지 않게
+    view.tryShown = key;
+    var src = 'index.html?t=1&embed=1&s=' + view.tryWho + '&c=' + encodeURIComponent(data.settings['수업 코드'] || '') +
+      (view.tryTask ? '&task=' + encodeURIComponent(view.tryTask) : '');
+    var used = data.tasks.filter(function (t) { return t.use; });
+    $('tab-try').innerHTML = '<div class="panel"><h2>해 보기</h2><p class="note">학생 화면을 그대로 써 보면서 AI의 판정과 도움 단계를 함께 봅니다. 여기서 한 응답도 기록에 남지만 요약 계산에서는 뺍니다.</p>' +
+      '<div class="try-bar"><label>과제<select id="tryTask"><option value="">그림 목록에서 고르기</option>' +
+      used.map(function (t) { return '<option value="' + esc(t.id) + '"' + (t.id === view.tryTask ? ' selected' : '') + '>' + esc(t.id + ' ' + t.title) + '</option>'; }).join('') + '</select></label>' +
+      '<label>번호<select id="tryWho"><option value="TEST"' + (view.tryWho === 'TEST' ? ' selected' : '') + '>일반 번호의 방식으로</option>' +
+      '<option value="BTEST"' + (view.tryWho === 'BTEST' ? ' selected' : '') + '>B 번호의 방식으로</option></select></label>' +
+      '<button id="tryAgain" class="btn-small">처음부터 다시</button></div>' +
+      '<iframe id="tryFrame" class="try-frame" title="학생 화면" allow="microphone"></iframe></div>';
+    $('tryFrame').src = src;
+    $('tryTask').addEventListener('change', function (e) { view.tryTask = e.target.value; renderTry(); });
+    $('tryWho').addEventListener('change', function (e) { view.tryWho = e.target.value; renderTry(); });
+    $('tryAgain').addEventListener('click', function () { view.tryShown = ''; renderTry(); });
+  }
+
+  function slotPairs(text) {
+    return String(text || '').split(/[;\n]/).map(function (p) { var kv = p.split('='); return { label: kv[0].trim(), answer: kv.slice(1).join('=').trim() }; })
+      .filter(function (x) { return x.label && x.answer; });
+  }
+
+  // 방식이 같은 과제의 B 번호 방식을 일반 번호의 반대로 바꾼다.
+  function crossAll(list) {
+    var btn = $('crossBtn'), msg = $('crossMsg');
+    btn.disabled = true; msg.hidden = true;
+    var next = function (i) {
+      if (i >= list.length) return Promise.resolve();
+      var t = Object.assign({}, list[i], { slots: slotPairs(list[i].slots), modeB: list[i].mode === '사다리' ? '완성문장' : '사다리' });
+      return api('saveTask', { task: t, isNew: false }).then(function (res) {
+        if (!res.ok) throw new Error(t.id + ': ' + (res.message || '저장하지 못했습니다.'));
+        data.tasks = res.tasks;
+        return next(i + 1);
+      });
+    };
+    next(0).then(renderTasks).catch(function (ex) { renderTasks(); if ($('crossMsg')) { $('crossMsg').textContent = ex.message; $('crossMsg').hidden = false; } });
   }
 
   function imageSrc(image) { return /^https?:\/\//.test(image) ? image : 'img/' + (image || 'blank') + '.svg'; }

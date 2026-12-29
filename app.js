@@ -3,6 +3,8 @@
   var params = new URLSearchParams(location.search);
   var DEMO = !CONFIG.API_URL;
   var TEACHER = params.get('t') === '1';
+  var AUTO = { student: (params.get('s') || '').toUpperCase(), task: params.get('task') || '' }; // 교사 화면의 "해 보기"가 넘겨주는 값
+  if (params.get('embed') === '1') document.body.classList.add('embed');
 
   var me = { student: '', classCode: params.get('c') || '' };
   var tasks = [];
@@ -56,6 +58,9 @@
         sessionStorage.setItem('ql_student', code);
         $('whoBadge').textContent = code; $('whoBadge').hidden = false; $('exitBtn').hidden = false;
         renderTasks(); show('tasks');
+        var first = tasks.filter(function (t) { return t.id === AUTO.task; })[0];
+        AUTO.task = '';
+        if (first) startTask(first);
       }).catch(function (ex) {
         if (/수업 코드/.test(ex.message)) $('classRow').hidden = false;
         err.textContent = ex.message || '연결하지 못했어요. 선생님께 알려 주세요.';
@@ -369,4 +374,5 @@
   $('nextBtn').addEventListener('click', goNext);
   $('backBtn').addEventListener('click', function () { stopSpeaking(); renderTasks(); show('tasks'); });
   show('login');
+  if (/^[A-Z][A-Z0-9]{0,7}$/.test(AUTO.student)) { $('studentInput').value = AUTO.student; $('loginForm').requestSubmit(); }
 })();

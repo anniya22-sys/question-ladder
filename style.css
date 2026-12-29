@@ -32,6 +32,7 @@ button:disabled { cursor: default; opacity: .55; }
 :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 
 #app { min-height: 100%; display: flex; flex-direction: column; }
+.embed .topbar { display: none; }
 
 /* 위쪽 띠 */
 .topbar {

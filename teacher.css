@@ -100,6 +100,11 @@ select, textarea { font: inherit; color: inherit; }
 .saved { color: var(--green-dark); font-weight: 700; font-size: 14px; }
 .link-box { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; background: var(--bg); border-radius: 12px; font-size: 14px; word-break: break-all; }
 
+.try-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 12px; }
+.try-bar label { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+.try-bar select { padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font-weight: 600; }
+.try-frame { width: 100%; height: 780px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--bg); }
+
 .t-dialog { border: 0; border-radius: 20px; padding: 24px; width: min(620px, 94vw); max-height: 92vh; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 .t-dialog::backdrop { background: rgba(20, 30, 28, .45); }
 .t-dialog h2 { margin: 0; font-size: 20px; }
