@@ -14,6 +14,7 @@ var QL = (function () {
       ko: '좋아요! 이제 한 문장으로 이어서 말해 보세요.'
     },
     done: { en: 'Great job!', ko: '참 잘했어요!' },
+    doneFix: { en: 'Good job! Look at the sentence below.', ko: '잘했어요! 아래 문장에서 고친 곳을 살펴보세요.' },
     modelKo: '이 문장을 잘 보고, 직접 써 보세요.',
     endKo: '잘 노력했어요! 문장을 다시 한번 읽어 보세요.'
   };
@@ -129,11 +130,13 @@ var QL = (function () {
     if (s.status === 'done' && mode === 'ladder') index = Math.max(s.maxLevel, 0);
 
     var grammar = (judgment && judgment.grammar_errors) || [];
+    var spelling = (judgment && judgment.spelling_errors) || [];
     var corrected = (judgment && judgment.corrected) || '';
     var reply;
     if (s.status === 'done') {
-      reply = { kind: 'done', text: TEXT.done.en, text_ko: TEXT.done.ko, done: true, status: 'done',
-                polished: grammar.length && corrected ? corrected : '' };
+      var polished = (grammar.length || spelling.length) && corrected ? corrected : '';
+      var praise = polished ? TEXT.doneFix : TEXT.done;
+      reply = { kind: 'done', text: praise.en, text_ko: praise.ko, done: true, status: 'done', polished: polished };
     } else if (s.status === 'incomplete') {
       reply = { kind: 'end', text: 'Good try! The sentence is: "' + task.target + '"', text_ko: TEXT.endKo,
                 done: true, status: 'incomplete', polished: '' };
@@ -149,6 +152,7 @@ var QL = (function () {
         missing: labels(task, missingNow),
         filled: labels(task, s.filled),
         grammar: grammar,
+        spelling: spelling,
         corrected: corrected,
         prevLevel: prevHelp ? prevHelp.level : null,
         prevKind: prevHelp ? prevHelp.kind : '',
@@ -169,6 +173,7 @@ var QL = (function () {
         level: help ? help.level : null,
         maxLevel: s.maxLevel,
         grammar: grammar,
+        spelling: spelling,
         index: index,
         status: s.status
       }

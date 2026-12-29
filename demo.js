@@ -1,4 +1,4 @@
-// 연습 모드: AI 없이 낱말 찾기로 판정한다. 화면과 사다리 규칙을 시험하는 용도이며 문법은 보지 않는다.
+// 연습 모드: AI 없이 낱말 찾기로 판정한다. 화면과 사다리 규칙을 시험하는 용도이며 문법은 보지 않고 철자는 한 글자 차이만 본다.
 var Demo = (function () {
   function slot(id, label, answer, words, focus, focusKo, choice, choiceKo, frame) {
     return { id: id, label: label, answer: answer, words: words,
@@ -45,17 +45,41 @@ var Demo = (function () {
 
   function judge(task, text) {
     var words = text.toLowerCase().replace(/[^a-z\s']/g, ' ').split(/\s+/);
+    // 한 글자만 다른 낱말은 오타로 보고 그 정보가 있는 것으로 친다.
+    var spelling = [], corrected = text;
     var slots = task.slots.map(function (s) {
-      return { id: s.id, present: s.words.some(function (w) { return words.indexOf(w) >= 0; }) };
+      if (s.words.some(function (w) { return words.indexOf(w) >= 0; })) return { id: s.id, present: true };
+      for (var i = 0; i < words.length; i++) {
+        for (var j = 0; j < s.words.length; j++) {
+          if (words[i].length >= 3 && s.words[j].length >= 3 && oneOff(words[i], s.words[j])) {
+            spelling.push(words[i] + ' → ' + s.words[j]);
+            corrected = corrected.replace(new RegExp(words[i], 'i'), s.words[j]);
+            return { id: s.id, present: true };
+          }
+        }
+      }
+      return { id: s.id, present: false };
     });
     return {
-      slots: slots, grammar_errors: [], corrected: '',
+      slots: slots, grammar_errors: [], spelling_errors: spelling, corrected: spelling.length ? corrected : '',
       questions: task.slots.filter(function (s, i) { return !slots[i].present && s.q.focus; }).map(function (s) { return s.q; })
     };
   }
 
+  function oneOff(a, b) {
+    if (a === b || Math.abs(a.length - b.length) > 1) return false;
+    var i = 0, j = 0, diff = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++diff > 1) return false;
+      if (a.length > b.length) i++; else if (a.length < b.length) j++; else { i++; j++; }
+    }
+    return diff + (a.length - i) + (b.length - j) <= 1;
+  }
+
   function handle(body) {
     var student = String(body.student || '').toUpperCase();
+    if (body.action === 'cancel') return { ok: true };
     if (body.action === 'tasks') {
       return { ok: true, tasks: TASKS.map(function (t) {
         return { id: t.id, title: t.title, image: t.image, slots: t.slots.map(function (s) { return s.label; }) };

@@ -129,6 +129,15 @@ button:disabled { cursor: default; opacity: .55; }
 .polished { margin-top: 10px; padding: 10px 12px; background: #fff; border-radius: 12px; }
 .polished span { display: block; font-size: 13px; font-weight: 700; color: #8A6100; margin-bottom: 2px; }
 .polished strong { font-size: 18px; }
+.polished mark { background: var(--yellow); color: inherit; border-radius: 6px; padding: 0 4px; }
+
+.msg.me { flex-wrap: wrap; }
+.undo { flex-basis: 100%; text-align: right; margin-top: 4px; padding: 4px 6px; color: var(--ink-soft); font-weight: 700; font-size: 14px; }
+.undo:hover { color: var(--green-dark); }
+.undo:disabled { opacity: .5; }
+.cancel-tag { flex-basis: 100%; text-align: right; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.msg.is-cancelled .bubble { opacity: .45; }
+.msg.me.is-cancelled .en { text-decoration: line-through; }
 
 .typing .bubble { display: flex; gap: 5px; padding: 18px 16px; }
 .typing .bubble span { width: 8px; height: 8px; border-radius: 50%; background: var(--green); opacity: .4; animation: blink 1s infinite; }

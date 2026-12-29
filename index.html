@@ -72,6 +72,7 @@
             </ol>
           </div>
           <div class="teacher-row"><span class="t-label">문법</span><span id="tGrammar" class="t-value">-</span></div>
+          <div class="teacher-row"><span class="t-label">철자</span><span id="tSpelling" class="t-value">-</span></div>
           <div class="teacher-row"><span class="t-label">지수</span><span id="tIndex" class="t-value">-</span></div>
         </aside>
       </section>
@@ -83,7 +84,7 @@
           <button id="micBtn" type="button" class="btn-round" title="말하기" aria-label="말하기" hidden>
             <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.6a6 6 0 0 0 5-5.9Z"/></svg>
           </button>
-          <input id="answerInput" placeholder="Type your sentence here" maxlength="200" autocapitalize="sentences" spellcheck="false" lang="en">
+          <input id="answerInput" placeholder="Type your sentence here" maxlength="200" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" lang="en">
           <button id="sendBtn" class="btn-primary" type="submit">보내기</button>
         </form>
         <div id="doneBar" class="done-bar" hidden>

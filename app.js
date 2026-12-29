@@ -100,6 +100,7 @@
   function startTask(t) {
     play = {
       task: t, state: null, busy: false, usedKorean: false, spoke: false,
+      cancels: 0, maxCancels: 2, undo: null,
       session: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       shownAt: Date.now()
     };
@@ -113,7 +114,7 @@
     $('answerInput').focus();
   }
 
-  function addBot(reply) {
+  function addBot(reply, answer) {
     var row = document.createElement('div');
     row.className = 'msg bot' + (reply.kind === 'done' ? ' is-done' : '');
     row.innerHTML =
@@ -138,10 +139,24 @@
       var p = row.querySelector('.polished');
       p.hidden = false;
       p.innerHTML = '<span>이렇게 쓰면 더 좋아요</span><strong></strong>';
-      p.querySelector('strong').textContent = reply.polished;
+      p.querySelector('strong').innerHTML = markFixes(answer || '', reply.polished);
     }
     $('chat').appendChild(row);
     scrollChat();
+    return row;
+  }
+
+  // 고친 문장에서 학생이 쓰지 않은 낱말에 표시를 한다.
+  function markFixes(answer, polished) {
+    var norm = function (w) { return w.toLowerCase().replace(/[^a-z0-9']/g, ''); };
+    var left = {};
+    answer.split(/\s+/).forEach(function (w) { var k = norm(w); if (k) left[k] = (left[k] || 0) + 1; });
+    return polished.split(/\s+/).map(function (w) {
+      var k = norm(w);
+      if (!k || !answer) return escapeHtml(w);
+      if (left[k]) { left[k] -= 1; return escapeHtml(w); }
+      return '<mark>' + escapeHtml(w) + '</mark>';
+    }).join(' ');
   }
 
   function addMe(text) {
@@ -151,6 +166,48 @@
     row.querySelector('.en').textContent = text;
     $('chat').appendChild(row);
     scrollChat();
+    return row;
+  }
+
+  // ---------- 방금 보낸 응답 취소 ----------
+  function clearUndo() {
+    if (play && play.undo && play.undo.btn) play.undo.btn.remove();
+    if (play) play.undo = null;
+  }
+
+  function offerUndo(u) {
+    if (play.cancels >= play.maxCancels) return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'undo';
+    btn.textContent = '↩ 다시 쓸게요';
+    btn.addEventListener('click', cancelLast);
+    u.meRow.appendChild(btn);
+    u.btn = btn;
+    play.undo = u;
+  }
+
+  function cancelLast() {
+    if (!play || play.busy || !play.undo) return;
+    var u = play.undo;
+    setBusy(true); u.btn.disabled = true;
+    api('cancel', { taskId: play.task.id, session: play.session, turn: play.state.turn }).then(function (res) {
+      if (!res.ok) throw new Error(res.message || '');
+      play.state = u.state; play.view = u.view;
+      play.cancels += 1;
+      play.usedKorean = false; play.spoke = false; play.shownAt = Date.now();
+      u.meRow.classList.add('is-cancelled'); u.botRow.classList.add('is-cancelled');
+      var tag = document.createElement('span');
+      tag.className = 'cancel-tag'; tag.textContent = '취소했어요';
+      u.meRow.appendChild(tag);
+      clearUndo();
+      if (u.view) updateTeacher(u.view); else resetTeacher(play.task);
+      $('answerInput').value = u.text;
+    }).catch(function (ex) {
+      u.btn.disabled = false;
+      addNotice(ex.message || '취소하지 못했어요. 다시 눌러 주세요.');
+    }).then(function () {
+      if (play) { setBusy(false); $('answerInput').focus(); }
+    });
   }
 
   function addTyping() {
@@ -177,7 +234,9 @@
     if (!play || play.busy) return;
     var text = $('answerInput').value.trim();
     if (!text) return;
-    addMe(text);
+    clearUndo();
+    var meRow = addMe(text);
+    var before = { state: play.state, view: play.view || null };
     $('answerInput').value = '';
     setBusy(true);
     addTyping();
@@ -191,11 +250,15 @@
       play.state = res.state;
       play.usedKorean = false; play.spoke = false; play.shownAt = Date.now();
       removeTyping();
-      addBot(res.reply);
+      var botRow = addBot(res.reply, text);
       updateTeacher(res.view);
+      play.view = res.view;
+      if (res.view && res.view.maxCancels !== undefined) play.maxCancels = res.view.maxCancels;
       if (res.reply.done) finishTask(res.reply.status);
+      else offerUndo({ meRow: meRow, botRow: botRow, text: text, state: before.state, view: before.view });
     }).catch(function (ex) {
       removeTyping();
+      meRow.remove();
       addNotice(ex.message || '연결이 잠깐 끊겼어요. 다시 보내 주세요.');
       $('answerInput').value = text;
     }).then(function () {
@@ -236,7 +299,7 @@
     if (!TEACHER) return;
     $('tMode').textContent = '-';
     $('tSlots').innerHTML = (t.slots || []).map(function (l) { return '<span class="chip">' + escapeHtml(l) + '</span>'; }).join('');
-    $('tGrammar').textContent = '-'; $('tIndex').textContent = '-';
+    $('tGrammar').textContent = '-'; $('tSpelling').textContent = '-'; $('tIndex').textContent = '-';
     Array.prototype.forEach.call($('tLadder').children, function (li) { li.className = ''; });
   }
 
@@ -253,6 +316,7 @@
       li.className = lv === v.level ? 'now' : (lv <= v.maxLevel ? 'used' : '');
     });
     $('tGrammar').textContent = v.grammar && v.grammar.length ? v.grammar.join(' / ') : (DEMO ? '연습 모드에서는 보지 않음' : '오류 없음');
+    $('tSpelling').textContent = v.spelling && v.spelling.length ? v.spelling.join(' / ') : '오류 없음';
     $('tIndex').textContent = v.status === 'done' ? (v.index === null ? '완성' : v.index + ' (완성)') : (v.status === 'incomplete' ? '미완성' : '-');
   }
 
