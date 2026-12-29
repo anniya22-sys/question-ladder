@@ -33,6 +33,12 @@ button:disabled { cursor: default; opacity: .55; }
 
 #app { min-height: 100%; display: flex; flex-direction: column; }
 .embed .topbar { display: none; }
+.review { margin-top: 22px; padding: 18px 20px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
+.review h3 { margin: 0 0 2px; font-size: 17px; }
+.review-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.review-list button { padding: 8px 14px; border-radius: 999px; background: var(--yellow-soft); font-weight: 800; font-size: 17px; }
+.tip { align-self: flex-start; margin-left: 50px; max-width: min(86%, 460px); padding: 10px 14px; border-radius: 14px; background: var(--yellow-soft); color: #6B4B00; font-weight: 700; font-size: 15px; line-height: 1.5; }
+.bubble .praise { margin: 8px 0 0; font-weight: 700; color: #6B4B00; }
 .task-doing { position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 999px; background: var(--yellow); font-weight: 800; font-size: 13px; }
 
 /* 위쪽 띠 */

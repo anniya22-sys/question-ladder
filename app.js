@@ -10,6 +10,7 @@
   var tasks = [];
   var doneIds = {};            // 끝낸 과제(서버 기록 + 이번 접속)
   var canRedo = true;          // 끝낸 과제를 다시 할 수 있는지
+  var reviewWords = [];        // 전에 자주 틀린 낱말(누적 안내가 켜져 있을 때)
   var play = null;             // 진행 중인 과제 상태
 
   // ---------- 서버 ----------
@@ -56,7 +57,7 @@
       api('tasks').then(function (res) {
         if (!res.ok) throw new Error(res.message || '과제를 불러오지 못했어요.');
         tasks = res.tasks;
-        doneIds = res.done || {}; canRedo = res.redo !== false;
+        doneIds = res.done || {}; canRedo = res.redo !== false; reviewWords = res.words || [];
         sessionStorage.setItem('ql_student', code);
         $('whoBadge').textContent = code; $('whoBadge').hidden = false; $('exitBtn').hidden = false;
         renderTasks(); show('tasks');
@@ -103,6 +104,14 @@
       });
       grid.appendChild(card);
     });
+    $('reviewWords').hidden = !reviewWords.length;
+    $('reviewList').innerHTML = '';
+    reviewWords.forEach(function (w) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = w;
+      b.addEventListener('click', function () { speak(w); });
+      $('reviewList').appendChild(b);
+    });
     $('taskProgress').textContent = tasks.length
       ? (doneCount === tasks.length ? '모두 끝냈어요. 수고했어요!' : tasks.length + '개 가운데 ' + doneCount + '개를 끝냈어요.')
       : '아직 준비된 그림이 없어요.';
@@ -123,6 +132,11 @@
     resetTeacher(t);
     show('play');
     addBot({ text: 'Look at the picture. What do you see?', text_ko: '그림을 보세요. 무엇이 보이나요? 영어 문장으로 말해 보세요.' });
+    if (t.hint && t.hint.text_ko) { // 지난 기록에서 자주 빠뜨린 정보를 미리 알려 준다
+      var tip = document.createElement('div');
+      tip.className = 'tip'; tip.textContent = '💡 ' + t.hint.text_ko;
+      $('chat').appendChild(tip);
+    }
     var saved = loadSaved();
     if (saved && saved.taskId === t.id && saved.state) resume(saved);
     $('answerInput').focus();
@@ -182,6 +196,11 @@
     var speakBtn = row.querySelector('.speak');
     if (!('speechSynthesis' in window)) speakBtn.hidden = true;
     speakBtn.addEventListener('click', function () { speak(reply.text); });
+    if (reply.note_ko) {
+      var praise = document.createElement('p');
+      praise.className = 'praise'; praise.textContent = reply.note_ko;
+      row.querySelector('.bubble').insertBefore(praise, row.querySelector('.polished'));
+    }
     if (reply.polished) {
       var p = row.querySelector('.polished');
       p.hidden = false;
@@ -289,6 +308,7 @@
     var payload = {
       taskId: play.task.id, session: play.session, state: play.state, text: text,
       input: play.spoke ? 'speech' : 'typing', usedKorean: play.usedKorean,
+      hint: play.task.hint ? play.task.hint.slot : '',
       seconds: Math.round((Date.now() - play.shownAt) / 1000)
     };
     api('turn', payload).then(function (res) {

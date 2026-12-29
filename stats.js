@@ -16,7 +16,7 @@ var Stats = (function () {
       if (!s) {
         s = sessions[id] = { id: id, start: r.time, student: r.student, task: r.task, mode: r.mode === '완성문장' ? 'model' : 'ladder',
           turns: 0, first: false, status: '진행', index: null, indexAll: null, helps: 0, y: 0, n: 0, grammar: 0, spelling: 0,
-          korean: 0, secs: 0, cancels: 0, cancelLevel: -1, firstMissing: [], rows: [] };
+          korean: 0, secs: 0, cancels: 0, cancelLevel: -1, firstMissing: [], firstFilled: [], hint: '', rows: [] };
         order.push(id);
       }
       s.rows.push(r);
@@ -29,6 +29,8 @@ var Stats = (function () {
       if (Number(r.turn) === 1) {
         if (r.status === '완성') s.first = true;
         s.firstMissing = String(r.missing || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+        s.firstFilled = String(r.filled || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+        s.hint = String(r.hint || '').trim();
       }
       s.status = r.status;
       if (!blank(r.index)) s.index = Number(r.index);
@@ -52,11 +54,13 @@ var Stats = (function () {
 
     var modes = { ladder: modeBox(), model: modeBox() };
     var indexDist = [0, 0, 0, 0, 0], students = {}, tasks = {};
+    // 누적 안내: 안내한 과제와 안 한 과제의 첫 응답 비교
+    var guide = { on: { n: 0, first: 0, kept: 0 }, off: { n: 0, first: 0 } };
     var list = order.map(function (id) { return sessions[id]; });
     list.forEach(function (s) {
       if (s.index !== null) s.indexAll = Math.max(s.index, s.cancelLevel);
       var done = s.status === '완성';
-      var st = students[s.student] || (students[s.student] = { id: s.student, ladder: modeBox(), model: modeBox(), y: 0, n: 0, grammar: 0, spelling: 0, cancels: 0, turns: 0, last: '' });
+      var st = students[s.student] || (students[s.student] = { id: s.student, ladder: modeBox(), model: modeBox(), y: 0, n: 0, grammar: 0, spelling: 0, cancels: 0, turns: 0, last: '', labels: {} });
       var tk = tasks[s.task] || (tasks[s.task] = { id: s.task, ladder: modeBox(), model: modeBox(), missing: {} });
       [modes[s.mode], st[s.mode], tk[s.mode]].forEach(function (b) {
         b.n += 1; b.turns += s.turns;
@@ -68,12 +72,21 @@ var Stats = (function () {
       st.y += s.y; st.n += s.n; st.grammar += s.grammar; st.spelling += s.spelling; st.cancels += s.cancels; st.turns += s.turns;
       if (String(s.start) > st.last) st.last = String(s.start);
       s.firstMissing.forEach(function (m) { tk.missing[m] = (tk.missing[m] || 0) + 1; });
+      s.firstMissing.concat(s.firstFilled).forEach(function (l) {
+        var a = st.labels[l] || (st.labels[l] = { opp: 0, miss: 0 });
+        a.opp += 1; if (s.firstMissing.indexOf(l) >= 0) a.miss += 1;
+      });
+      if (s.turns) {
+        var gbox = s.hint ? guide.on : guide.off;
+        gbox.n += 1; if (s.first) gbox.first += 1;
+        if (s.hint && s.firstMissing.indexOf(s.hint) < 0) guide.on.kept += 1;
+      }
     });
 
     return {
       sessions: list,
       totals: { students: Object.keys(students).length, sessions: list.length, turns: turns, cancelled: cancelled },
-      check: check, modes: modes, byLevel: byLevel, indexDist: indexDist,
+      check: check, modes: modes, byLevel: byLevel, indexDist: indexDist, guide: guide,
       students: Object.keys(students).sort().map(function (k) { return students[k]; }),
       tasks: tasks,
       spell: Object.keys(spell).map(function (k) {

@@ -112,6 +112,15 @@
       row('완성까지 평균 시간', L.doneSecs.length ? Math.round(sum(L.doneSecs) / L.doneSecs.length) + '초' : '-', M.doneSecs.length ? Math.round(sum(M.doneSecs) / M.doneSecs.length) + '초' : '-', '완성한 과제만 셈') +
       '</tbody></table></div></div>';
 
+    var g = s.guide;
+    if (g.on.n) {
+      html += '<div class="panel"><h2>누적 안내</h2><p class="note">지난 과제에서 자주 빠뜨린 정보를 과제를 시작할 때 미리 알려 준 결과입니다. 안내는 그 정보를 절반 넘게 빠뜨린 학생에게만 나가므로, 안내하지 않은 과제와 그대로 견주기는 어렵습니다.</p>' +
+        '<div class="table-wrap"><table class="t-table"><thead><tr><th></th><th class="num">안내한 과제</th><th class="num">안내하지 않은 과제</th></tr></thead><tbody>' +
+        row('과제 수행 수', g.on.n, g.off.n) +
+        row('안내한 정보를 첫 응답에 넣은 비율', pct(g.on.kept, g.on.n), '-', '안내 전에는 이 학생들이 절반 넘게 빠뜨리던 정보') +
+        row('첫 응답 완성률', pct(g.on.first, g.on.n), pct(g.off.first, g.off.n)) + '</tbody></table></div></div>';
+    }
+
     html += '<div class="grid-2"><div class="panel"><h2>단계별 보충률</h2><p class="note">그 단계의 도움을 받은 바로 다음 응답에서 빠진 정보를 채운 비율입니다.</p><div class="bars">';
     s.byLevel.forEach(function (b, i) {
       var n = b.y + b.n;
@@ -237,12 +246,21 @@
         return '<b>' + esc(w.word) + '</b> ' + w.n + '번' + (w.tasks > 1 ? '(과제 ' + w.tasks + '개)' : '') + ' <small>' + esc(w.forms.join(', ')) + '</small>';
       }).join(' · ') + '</p>';
     } else html += '<p class="note">철자 오류 기록이 없습니다.</p>';
+    var me = stats.students.filter(function (x) { return x.id === id; })[0];
+    var labels = me ? Object.keys(me.labels).filter(function (l) { return me.labels[l].miss; })
+      .sort(function (a, b) { return me.labels[b].miss / me.labels[b].opp - me.labels[a].miss / me.labels[a].opp; }) : [];
+    if (labels.length) {
+      html += '<p class="note">첫 응답에서 빠뜨린 정보: ' + labels.map(function (l) {
+        var a = me.labels[l];
+        return '<b>' + esc(l) + '</b> ' + a.miss + '/' + a.opp + (a.opp >= 3 && a.miss / a.opp >= 0.5 ? ' <span class="pill off">안내 대상</span>' : '');
+      }).join(' · ') + '</p>';
+    }
     list.slice().reverse().forEach(function (s) {
       var t = taskById(s.task);
       html += '<details class="session"><summary><span>' + esc(s.task) + (t && t.title ? ' ' + esc(t.title) : '') + '</span>' +
         '<span class="pill ' + s.mode + '">' + MODE_KO[s.mode] + '</span>' +
         '<span class="pill' + (s.status === '완성' ? ' done' : '') + '">' + esc(s.status) + (s.index !== null ? ' · 지수 ' + s.index : '') + '</span>' +
-        '<span class="pill">응답 ' + s.turns + '번</span>' + (s.cancels ? '<span class="pill off">취소 ' + s.cancels + '</span>' : '') +
+        '<span class="pill">응답 ' + s.turns + '번</span>' + (s.hint ? '<span class="pill">안내: ' + esc(s.hint) + '</span>' : '') + (s.cancels ? '<span class="pill off">취소 ' + s.cancels + '</span>' : '') +
         '<span class="when">' + esc(String(s.start).slice(0, 16)) + '</span></summary><div class="turns">' + s.rows.map(turnHtml).join('') + '</div></details>';
     });
     html += '</div>';
@@ -459,6 +477,8 @@
       '<label>하루 호출 한도<input id="sLimit" type="number" min="1" max="100000" value="' + esc(s['하루 호출 한도']) + '"><small>AI 호출이 이 횟수를 넘으면 그날은 멈춥니다.</small></label>' +
       '<label class="f-check"><input id="sPolish" type="checkbox"' + (String(s['다듬은 문장 보여주기']).toUpperCase() !== 'N' ? ' checked' : '') + '> 완성했지만 틀린 데가 있으면 고친 문장 보여 주기</label>' +
       '<label class="f-check"><input id="sRedo" type="checkbox"' + (String(s['끝낸 과제 다시 하기']).toUpperCase() === 'Y' ? ' checked' : '') + '> 학생이 끝낸 과제를 다시 할 수 있게 하기</label>' +
+      '<label class="f-check"><input id="sGuide" type="checkbox"' + (String(s['누적 안내']).toUpperCase() === 'Y' ? ' checked' : '') + '> 누적 안내 켜기</label>' +
+      '<small>켜면 학생이 지난 과제에서 자주 빠뜨린 정보를 과제를 시작할 때 알려 주고, 자주 틀린 낱말을 그림 목록 아래에 보여 줍니다. 두 방식에 똑같이 적용됩니다. 방식 비교를 먼저 하려면 시범 적용 후반에 켜세요.</small>' +
       '<p id="settingsError" class="error" role="alert" hidden></p>' +
       '<div class="f-actions"><span id="settingsSaved" class="saved" hidden>저장했습니다.</span><button class="btn-primary btn-mid" type="submit">저장</button></div></form></div>';
     $('copyLink').addEventListener('click', function () {
@@ -470,7 +490,7 @@
       err.hidden = true; $('settingsSaved').hidden = true; btn.disabled = true;
       var v = { '수업 코드': $('sCode').value.trim(), '모델': $('sModel').value, '판정 깊이': $('sEffort').value,
         '하루 호출 한도': Number($('sLimit').value), '다듬은 문장 보여주기': $('sPolish').checked ? 'Y' : 'N',
-        '끝낸 과제 다시 하기': $('sRedo').checked ? 'Y' : 'N' };
+        '끝낸 과제 다시 하기': $('sRedo').checked ? 'Y' : 'N', '누적 안내': $('sGuide').checked ? 'Y' : 'N' };
       api('saveSettings', { settings: v }).then(function (res) {
         if (!res.ok) throw new Error(res.message || '저장하지 못했습니다.');
         data.settings = res.settings;
@@ -527,7 +547,7 @@
           slots: t.slots.map(function (s) { return s.label + '=' + s.answer; }).join('; '), grades: '',
           mode: t.mode === 'ladder' ? '사다리' : '완성문장', modeB: t.mode === 'ladder' ? '완성문장' : '사다리' };
       });
-      rows.forEach(function (r) { r.grade = /0[1-3]$/.test(r.student) ? '5' : '6'; });
+      rows.forEach(function (r) { r.grade = /0[1-3]$/.test(r.student) ? '5' : '6'; r.hint = (r.task === 'T4' || r.task === 'T5') && /[36]$/.test(r.student) ? '어디서' : ''; });
       return { rows: rows, tasks: tasks, roster: students.map(function (id) { return { id: id, grade: /0[1-3]$/.test(id) ? '5' : '6' }; }), settings: { '수업 코드': 'english', '모델': 'claude-sonnet-5-6', '판정 깊이': 'low', '하루 호출 한도': 2000, '다듬은 문장 보여주기': 'Y' } };
     }
 
