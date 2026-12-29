@@ -9,6 +9,23 @@
   var LEVELS = QL.LEVEL_NAMES;
   var MODE_KO = { ladder: '질문 사다리', model: '완성 문장 제시' };
 
+  function normGrade(v) { return String(v === null || v === undefined ? '' : v).replace(/학년/g, '').trim(); }
+  function rosterGrade(id) {
+    var hit = (data.roster || []).filter(function (x) { return x.id === id; })[0];
+    return hit ? normGrade(hit.grade) : '';
+  }
+  function rowGrade(r) { return normGrade(r.grade) || rosterGrade(String(r.student).toUpperCase()); }
+
+  function fillGrades() {
+    var seen = {}, sel = $('fGrade'), cur = sel.value;
+    (data.roster || []).forEach(function (x) { if (normGrade(x.grade)) seen[normGrade(x.grade)] = true; });
+    data.rows.forEach(function (r) { if (normGrade(r.grade)) seen[normGrade(r.grade)] = true; });
+    var list = Object.keys(seen).sort();
+    sel.innerHTML = '<option value="">전체</option>' + list.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + '학년</option>'; }).join('');
+    sel.value = list.indexOf(cur) >= 0 ? cur : '';
+    sel.parentNode.hidden = !list.length;
+  }
+
   function esc(s) {
     return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
   }
@@ -29,6 +46,7 @@
       if (!res.ok) throw new Error(res.message || '자료를 불러오지 못했습니다.');
       res.rows = res.rows.map(function (arr) { var o = {}; res.keys.forEach(function (k, i) { o[k] = arr[i]; }); return o; });
       data = res;
+      fillGrades();
       refresh();
     });
   }
@@ -40,9 +58,10 @@
       var d = new Date(Date.now() - (Number(days) - 1) * 86400000);
       from = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
     }
-    var skip = $('fExclude').value.toUpperCase().split(/[,\s]+/).filter(Boolean);
+    var skip = $('fExclude').value.toUpperCase().split(/[,\s]+/).filter(Boolean), grade = $('fGrade').value;
     return data.rows.filter(function (r) {
       if (!r.session) return false;
+      if (grade && rowGrade(r) !== grade) return false;
       if (from && String(r.time).slice(0, 10) < from) return false;
       var st = String(r.student).toUpperCase();
       if (TEST_IDS.indexOf(st) >= 0) return false;
@@ -112,13 +131,14 @@
 
   // ---------- 학생 ----------
   function renderStudents() {
-    var html = '<div class="panel"><h2>학생별</h2><p class="note">줄을 누르면 그 학생의 대화 기록이 아래에 나옵니다.</p>';
+    var html = rosterHtml() + '<div class="panel"><h2>학생별</h2><p class="note">줄을 누르면 그 학생의 대화 기록이 아래에 나옵니다.</p>';
     if (!stats.students.length) html += '<p class="empty">기록이 아직 없습니다.</p>';
     else {
       html += '<div class="table-wrap"><table class="t-table"><thead><tr><th>학생</th><th class="num">사다리 완성</th><th class="num">완성 문장 완성</th><th class="num">평균 지수</th>' +
         '<th class="num">보충률</th><th class="num">철자 오류</th><th class="num">문법 오류</th><th class="num">취소</th><th>최근</th></tr></thead><tbody>';
       stats.students.forEach(function (s) {
-        html += '<tr class="click' + (view.student === s.id ? ' is-on' : '') + '" data-student="' + esc(s.id) + '"><td><b>' + esc(s.id) + '</b></td>' +
+        var g = rosterGrade(s.id);
+        html += '<tr class="click' + (view.student === s.id ? ' is-on' : '') + '" data-student="' + esc(s.id) + '"><td><b>' + esc(s.id) + '</b>' + (g ? ' <small>' + esc(g) + '학년</small>' : '') + '</td>' +
           '<td class="num">' + s.ladder.done + '/' + s.ladder.n + '</td><td class="num">' + s.model.done + '/' + s.model.n + '</td>' +
           '<td class="num">' + num(Stats.avg(s.ladder.idx)) + '</td><td class="num">' + pct(s.y, s.y + s.n) + '</td>' +
           '<td class="num">' + s.spelling + '</td><td class="num">' + s.grammar + '</td><td class="num">' + s.cancels + '</td><td><small>' + esc(String(s.last).slice(5, 16)) + '</small></td></tr>';
@@ -131,6 +151,64 @@
       tr.addEventListener('click', function () { view.student = tr.dataset.student; renderStudents(); });
     });
     if (view.student) renderStudentDetail();
+    bindRoster();
+  }
+
+  // ---------- 학생 명단 ----------
+  function rosterHtml() {
+    var groups = {}, order = [];
+    (data.roster || []).forEach(function (x) {
+      var g = normGrade(x.grade);
+      if (!groups[g]) { groups[g] = []; order.push(g); }
+      groups[g].push(x.id);
+    });
+    var html = '<div class="panel"><h2>학생 명단</h2><p class="note">명단에 번호가 하나라도 있으면 그 번호만 학생 화면에 들어올 수 있습니다. 비어 있으면 아무 번호나 받습니다. 이름은 적지 않습니다. ' +
+      '학년을 적어 두면 과제를 학년별로 보여 줄 수 있습니다. 첫 글자가 B인 번호에는 과제의 B 번호 방식이 적용됩니다.</p><div class="roster">';
+    if (!order.length) html += '<span class="t-info" style="margin:0">명단이 비어 있습니다.</span>';
+    order.sort().forEach(function (g) {
+      html += '<div class="roster-group"><span class="g">' + (g ? esc(g) + '학년' : '학년 없음') + '</span>' + groups[g].map(function (id) {
+        return '<span class="roster-chip">' + esc(id) + '<button type="button" data-drop="' + esc(id) + '" title="명단에서 빼기" aria-label="' + esc(id) + ' 빼기">×</button></span>';
+      }).join('') + '</div>';
+    });
+    html += '</div><form id="rosterForm" class="roster-add" autocomplete="off"><input id="rosterIds" placeholder="번호 (예: A01-A06, B01, B02)" maxlength="200" required>' +
+      '<input id="rosterGrade" placeholder="학년" maxlength="10"><button class="btn-small" type="submit">명단에 넣기</button><span id="rosterMsg" class="error" hidden></span></form></div>';
+    return html;
+  }
+
+  // "A01-A06, B01" 같은 글을 번호 목록으로 푼다.
+  function parseIds(text) {
+    var out = [], bad = [];
+    text.toUpperCase().split(/[,\s]+/).filter(Boolean).forEach(function (tok) {
+      var m = tok.match(/^([A-Z][A-Z0-9]*?)(\d+)-(?:[A-Z][A-Z0-9]*?)?(\d+)$/);
+      if (m && Number(m[3]) >= Number(m[2]) && Number(m[3]) - Number(m[2]) < 100) {
+        for (var n = Number(m[2]); n <= Number(m[3]); n++) out.push(m[1] + ('0000000' + n).slice(-m[2].length));
+      } else out.push(tok);
+    });
+    out = out.filter(function (id) { var ok = /^[A-Z][A-Z0-9]{0,7}$/.test(id) && TEST_IDS.indexOf(id) < 0; if (!ok) bad.push(id); return ok; });
+    return { ids: out, bad: bad };
+  }
+
+  function saveRoster(list) {
+    var msg = $('rosterMsg');
+    return api('saveRoster', { roster: list }).then(function (res) {
+      if (!res.ok) throw new Error(res.message || '저장하지 못했습니다.');
+      data.roster = res.roster;
+      fillGrades(); renderStudents();
+    }).catch(function (ex) { if (msg) { msg.textContent = ex.message || '저장하지 못했습니다.'; msg.hidden = false; } });
+  }
+
+  function bindRoster() {
+    $('rosterForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p = parseIds($('rosterIds').value), grade = normGrade($('rosterGrade').value), msg = $('rosterMsg');
+      if (p.bad.length || !p.ids.length) { msg.textContent = '쓸 수 없는 번호: ' + (p.bad.join(', ') || '없음') + '. 영어 글자로 시작하고 8자까지입니다.'; msg.hidden = false; return; }
+      var list = (data.roster || []).filter(function (x) { return p.ids.indexOf(x.id) < 0; })
+        .concat(p.ids.map(function (id) { return { id: id, grade: grade }; }));
+      saveRoster(list);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-drop]'), function (b) {
+      b.addEventListener('click', function () { saveRoster(data.roster.filter(function (x) { return x.id !== b.dataset.drop; })); });
+    });
   }
 
   function turnHtml(r) {
@@ -183,7 +261,7 @@
         var s = stats.tasks[t.id] || { ladder: { n: 0, done: 0, idx: [] }, model: { n: 0, done: 0 }, missing: {} };
         var miss = Object.keys(s.missing).sort(function (a, b) { return s.missing[b] - s.missing[a]; }).slice(0, 2)
           .map(function (k) { return esc(k) + ' ' + s.missing[k] + '번'; }).join(', ');
-        html += '<tr><td><b>' + esc(t.id) + '</b> ' + esc(t.title) + (t.use ? '' : ' <span class="pill off">숨김</span>') + '<br><small>' + esc(t.target) + '</small></td>' +
+        html += '<tr><td><b>' + esc(t.id) + '</b> ' + esc(t.title) + (t.grades ? ' <span class="pill">' + esc(t.grades) + '학년</span>' : '') + (t.use ? '' : ' <span class="pill off">숨김</span>') + '<br><small>' + esc(t.target) + '</small></td>' +
           '<td><span class="pill ' + (t.mode === '사다리' ? 'ladder' : 'model') + '">일반: ' + esc(t.mode) + '</span> <span class="pill ' + (t.modeB === '사다리' ? 'ladder' : 'model') + '">B: ' + esc(t.modeB) + '</span>' +
           (t.mode === t.modeB ? '<br><small>두 집단이 같은 방식(교차 없음)</small>' : '') + '</td>' +
           '<td class="num">' + (s.ladder.n ? s.ladder.done + '/' + s.ladder.n : '-') + '</td><td class="num">' + (s.model.n ? s.model.done + '/' + s.model.n : '-') + '</td>' +
@@ -272,6 +350,7 @@
     $('tfScene').value = t ? t.scene : ''; $('tfTarget').value = t ? t.target : ''; $('tfOpen').value = t ? t.open_q : '';
     $('tfMode').value = t ? t.mode : '사다리'; $('tfModeB').value = t ? t.modeB : '완성문장';
     $('tfUse').checked = t ? t.use : true;
+    $('tfGrades').value = t ? (t.grades || '') : '';
     $('tfSlots').innerHTML = '';
     var pairs = t ? t.slots.split(/[;\n]/).map(function (p) { var kv = p.split('='); return [kv[0].trim(), kv.slice(1).join('=').trim()]; }).filter(function (p) { return p[0]; }) : [];
     if (!pairs.length) pairs = [['누가', ''], ['무엇을 하는지', '']];
@@ -294,7 +373,7 @@
     }).filter(function (s) { return s.label && s.answer; });
     var task = { id: $('tfId').value.trim(), use: $('tfUse').checked, title: $('tfTitle').value.trim(), image: $('tfImage').value.trim(),
       scene: $('tfScene').value.trim(), open_q: $('tfOpen').value.trim(), target: $('tfTarget').value.trim(), slots: slots,
-      mode: $('tfMode').value, modeB: $('tfModeB').value };
+      mode: $('tfMode').value, modeB: $('tfModeB').value, grades: normGrade($('tfGrades').value) };
     var err = $('taskError'), btn = $('tfSave');
     err.hidden = true; btn.disabled = true;
     api('saveTask', { task: task, isNew: editingNew }).then(function (res) {
@@ -379,6 +458,7 @@
       '<label>판정 깊이<select id="sEffort">' + opt(['low', 'medium', 'high'], s['판정 깊이']) + '</select><small>높을수록 느립니다. 시험에서는 low로도 판정이 모두 맞았습니다.</small></label>' +
       '<label>하루 호출 한도<input id="sLimit" type="number" min="1" max="100000" value="' + esc(s['하루 호출 한도']) + '"><small>AI 호출이 이 횟수를 넘으면 그날은 멈춥니다.</small></label>' +
       '<label class="f-check"><input id="sPolish" type="checkbox"' + (String(s['다듬은 문장 보여주기']).toUpperCase() !== 'N' ? ' checked' : '') + '> 완성했지만 틀린 데가 있으면 고친 문장 보여 주기</label>' +
+      '<label class="f-check"><input id="sRedo" type="checkbox"' + (String(s['끝낸 과제 다시 하기']).toUpperCase() === 'Y' ? ' checked' : '') + '> 학생이 끝낸 과제를 다시 할 수 있게 하기</label>' +
       '<p id="settingsError" class="error" role="alert" hidden></p>' +
       '<div class="f-actions"><span id="settingsSaved" class="saved" hidden>저장했습니다.</span><button class="btn-primary btn-mid" type="submit">저장</button></div></form></div>';
     $('copyLink').addEventListener('click', function () {
@@ -389,7 +469,8 @@
       var btn = e.target.querySelector('button[type=submit]'), err = $('settingsError');
       err.hidden = true; $('settingsSaved').hidden = true; btn.disabled = true;
       var v = { '수업 코드': $('sCode').value.trim(), '모델': $('sModel').value, '판정 깊이': $('sEffort').value,
-        '하루 호출 한도': Number($('sLimit').value), '다듬은 문장 보여주기': $('sPolish').checked ? 'Y' : 'N' };
+        '하루 호출 한도': Number($('sLimit').value), '다듬은 문장 보여주기': $('sPolish').checked ? 'Y' : 'N',
+        '끝낸 과제 다시 하기': $('sRedo').checked ? 'Y' : 'N' };
       api('saveSettings', { settings: v }).then(function (res) {
         if (!res.ok) throw new Error(res.message || '저장하지 못했습니다.');
         data.settings = res.settings;
@@ -443,10 +524,11 @@
       });
       var tasks = Demo._tasks.map(function (t) {
         return { id: t.id, use: true, title: t.title, image: t.image, scene: '', open_q: '', target: t.target,
-          slots: t.slots.map(function (s) { return s.label + '=' + s.answer; }).join('; '),
+          slots: t.slots.map(function (s) { return s.label + '=' + s.answer; }).join('; '), grades: '',
           mode: t.mode === 'ladder' ? '사다리' : '완성문장', modeB: t.mode === 'ladder' ? '완성문장' : '사다리' };
       });
-      return { rows: rows, tasks: tasks, settings: { '수업 코드': 'english', '모델': 'claude-sonnet-5-6', '판정 깊이': 'low', '하루 호출 한도': 2000, '다듬은 문장 보여주기': 'Y' } };
+      rows.forEach(function (r) { r.grade = /0[1-3]$/.test(r.student) ? '5' : '6'; });
+      return { rows: rows, tasks: tasks, roster: students.map(function (id) { return { id: id, grade: /0[1-3]$/.test(id) ? '5' : '6' }; }), settings: { '수업 코드': 'english', '모델': 'claude-sonnet-5-6', '판정 깊이': 'low', '하루 호출 한도': 2000, '다듬은 문장 보여주기': 'Y' } };
     }
 
     function handle(body) {
@@ -454,9 +536,10 @@
       if (body.action === 'teacher') {
         var keys = Object.keys(store.rows[0]);
         return { ok: true, keys: keys, rows: store.rows.map(function (r) { return keys.map(function (k) { return r[k]; }); }),
-          tasks: store.tasks, settings: store.settings, models: ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-haiku-5-5'], callsToday: 0 };
+          tasks: store.tasks, roster: store.roster, settings: store.settings, models: ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-haiku-5-5'], callsToday: 0 };
       }
       if (body.action === 'check') { store.rows.forEach(function (r) { if (r.row === body.row) r.check = body.value; }); return { ok: true }; }
+      if (body.action === 'saveRoster') { store.roster = body.roster.slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; }); return { ok: true, roster: store.roster }; }
       if (body.action === 'saveTask') {
         var t = Object.assign({}, body.task, { slots: body.task.slots.map(function (s) { return s.label + '=' + s.answer; }).join('; ') });
         if (!t.target || !body.task.slots.length) return { ok: false, message: '목표 문장과 필수 정보를 넣으세요.' };
@@ -494,6 +577,7 @@
     load().catch(function (ex) { $('dataInfo').textContent = ex.message || '불러오지 못했습니다.'; }).then(function () { b.disabled = false; });
   });
   $('fPeriod').addEventListener('change', refresh);
+  $('fGrade').addEventListener('change', refresh);
   $('fExclude').addEventListener('input', function () { localStorage.setItem('ql_exclude', $('fExclude').value); refresh(); });
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) {
     b.addEventListener('click', function () { view.tab = b.dataset.tab; render(); });

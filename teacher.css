@@ -100,6 +100,17 @@ select, textarea { font: inherit; color: inherit; }
 .saved { color: var(--green-dark); font-weight: 700; font-size: 14px; }
 .link-box { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; background: var(--bg); border-radius: 12px; font-size: 14px; word-break: break-all; }
 
+.roster { display: grid; gap: 10px; margin-bottom: 14px; }
+.roster-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.roster-group .g { font-weight: 800; font-size: 14px; min-width: 64px; }
+.roster-chip { display: inline-flex; align-items: center; gap: 2px; padding: 4px 4px 4px 10px; border-radius: 999px; background: var(--green-soft); color: var(--green-dark); font-weight: 700; font-size: 14px; }
+.roster-chip button { width: 22px; height: 22px; border-radius: 50%; color: inherit; font-weight: 800; }
+.roster-chip button:hover { background: rgba(0,0,0,.08); }
+.roster-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.roster-add input { padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; }
+.roster-add #rosterIds { width: 260px; }
+.roster-add #rosterGrade { width: 90px; }
+
 .try-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 12px; }
 .try-bar label { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
 .try-bar select { padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font-weight: 600; }

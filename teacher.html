@@ -45,6 +45,9 @@
           <option value="all">전체</option><option value="1">오늘</option><option value="7">최근 7일</option><option value="30">최근 30일</option>
         </select>
       </label>
+      <label>학년
+        <select id="fGrade"><option value="">전체</option></select>
+      </label>
       <label>빼고 볼 번호
         <input id="fExclude" placeholder="예: Z, T" maxlength="40" title="시험용 번호의 첫 글자나 번호를 쉼표로 나눠 적으면 계산에서 뺍니다.">
       </label>
@@ -95,6 +98,7 @@
         <label>방식(일반 번호)<select id="tfMode"><option>사다리</option><option>완성문장</option></select></label>
         <label>방식(B로 시작하는 번호)<select id="tfModeB"><option>사다리</option><option>완성문장</option></select></label>
       </div>
+      <label>대상 학년<input id="tfGrades" maxlength="40" placeholder="예: 5, 6"><small>비워 두면 모든 학년에게 보입니다. 학생 명단에 적은 학년과 같게 적습니다.</small></label>
       <label class="f-check"><input id="tfUse" type="checkbox"> 학생 화면에 보이기</label>
       <p id="taskError" class="error" role="alert" hidden></p>
       <div class="f-actions">

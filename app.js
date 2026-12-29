@@ -8,7 +8,8 @@
 
   var me = { student: '', classCode: params.get('c') || '' };
   var tasks = [];
-  var doneIds = {};            // 이번 접속에서 끝낸 과제
+  var doneIds = {};            // 끝낸 과제(서버 기록 + 이번 접속)
+  var canRedo = true;          // 끝낸 과제를 다시 할 수 있는지
   var play = null;             // 진행 중인 과제 상태
 
   // ---------- 서버 ----------
@@ -55,6 +56,7 @@
       api('tasks').then(function (res) {
         if (!res.ok) throw new Error(res.message || '과제를 불러오지 못했어요.');
         tasks = res.tasks;
+        doneIds = res.done || {}; canRedo = res.redo !== false;
         sessionStorage.setItem('ql_student', code);
         $('whoBadge').textContent = code; $('whoBadge').hidden = false; $('exitBtn').hidden = false;
         renderTasks(); show('tasks');
@@ -80,9 +82,10 @@
   function renderTasks() {
     var grid = $('taskGrid');
     grid.innerHTML = '';
-    var doneCount = 0;
+    var doneCount = 0, saved = loadSaved();
     tasks.forEach(function (t, i) {
       var done = !!doneIds[t.id];
+      var doing = !done && saved && saved.taskId === t.id;
       if (done) doneCount += 1;
       var card = document.createElement('button');
       card.className = 'task-card' + (done ? ' is-done' : '');
@@ -90,10 +93,14 @@
         '<span class="task-num">' + (i + 1) + '</span>' +
         '<img alt="" loading="lazy">' +
         '<span class="task-title"></span>' +
-        (done ? '<span class="task-check" aria-label="끝냄">✓</span>' : '');
+        (done ? '<span class="task-check" aria-label="끝냄">✓</span>' : '') +
+        (doing ? '<span class="task-doing">하던 중</span>' : '');
       card.querySelector('img').src = imageSrc(t.image);
       card.querySelector('.task-title').textContent = t.title || ('그림 ' + (i + 1));
-      card.addEventListener('click', function () { startTask(t); });
+      card.addEventListener('click', function () {
+        if (done && !canRedo) { $('taskProgress').textContent = '이미 끝낸 그림이에요. 다른 그림을 골라 보세요.'; return; }
+        startTask(t);
+      });
       grid.appendChild(card);
     });
     $('taskProgress').textContent = tasks.length
@@ -105,7 +112,7 @@
   function startTask(t) {
     play = {
       task: t, state: null, busy: false, usedKorean: false, spoke: false,
-      cancels: 0, maxCancels: 2, undo: null,
+      cancels: 0, maxCancels: 2, undo: null, log: [],
       session: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       shownAt: Date.now()
     };
@@ -116,7 +123,42 @@
     resetTeacher(t);
     show('play');
     addBot({ text: 'Look at the picture. What do you see?', text_ko: '그림을 보세요. 무엇이 보이나요? 영어 문장으로 말해 보세요.' });
+    var saved = loadSaved();
+    if (saved && saved.taskId === t.id && saved.state) resume(saved);
     $('answerInput').focus();
+  }
+
+  // ---------- 하던 과제 이어 하기(이 기기에만 저장) ----------
+  function saveKey() { return 'ql_play_' + me.student; }
+  function loadSaved() {
+    try {
+      var v = JSON.parse(localStorage.getItem(saveKey()));
+      return v && Date.now() - v.at < 12 * 3600000 ? v : null;
+    } catch (ex) { return null; }
+  }
+  function persist() {
+    try {
+      localStorage.setItem(saveKey(), JSON.stringify({ at: Date.now(), taskId: play.task.id, session: play.session,
+        state: play.state, view: play.view || null, cancels: play.cancels, log: play.log }));
+    } catch (ex) {}
+  }
+  function forget() { try { localStorage.removeItem(saveKey()); } catch (ex) {} }
+
+  function resume(saved) {
+    play.session = saved.session; play.state = saved.state; play.view = saved.view;
+    play.cancels = saved.cancels || 0; play.log = saved.log || [];
+    play.log.forEach(function (e) {
+      var meRow = addMe(e.me), botRow = addBot(e.reply, e.me);
+      if (e.cancelled) markCancelled(meRow, botRow);
+    });
+    if (play.view) updateTeacher(play.view);
+  }
+
+  function markCancelled(meRow, botRow) {
+    meRow.classList.add('is-cancelled'); botRow.classList.add('is-cancelled');
+    var tag = document.createElement('span');
+    tag.className = 'cancel-tag'; tag.textContent = '취소했어요';
+    meRow.appendChild(tag);
   }
 
   function addBot(reply, answer) {
@@ -200,10 +242,9 @@
       play.state = u.state; play.view = u.view;
       play.cancels += 1;
       play.usedKorean = false; play.spoke = false; play.shownAt = Date.now();
-      u.meRow.classList.add('is-cancelled'); u.botRow.classList.add('is-cancelled');
-      var tag = document.createElement('span');
-      tag.className = 'cancel-tag'; tag.textContent = '취소했어요';
-      u.meRow.appendChild(tag);
+      markCancelled(u.meRow, u.botRow);
+      if (play.log.length) play.log[play.log.length - 1].cancelled = true;
+      persist();
       clearUndo();
       if (u.view) updateTeacher(u.view); else resetTeacher(play.task);
       $('answerInput').value = u.text;
@@ -258,6 +299,8 @@
       var botRow = addBot(res.reply, text);
       updateTeacher(res.view);
       play.view = res.view;
+      play.log.push({ me: text, reply: res.reply });
+      if (res.reply.done) forget(); else persist();
       if (res.view && res.view.maxCancels !== undefined) play.maxCancels = res.view.maxCancels;
       if (res.reply.done) finishTask(res.reply.status);
       else offerUndo({ meRow: meRow, botRow: botRow, text: text, state: before.state, view: before.view });
