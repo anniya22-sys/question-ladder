@@ -1,0 +1,110 @@
+/* 교사 화면. 기본 모양은 style.css 를 그대로 쓴다. */
+.brand small { font-size: 14px; font-weight: 700; color: var(--ink-soft); margin-left: 4px; }
+.t-screen { max-width: 1240px; }
+select, textarea { font: inherit; color: inherit; }
+
+.t-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 14px; }
+.t-filter label { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: var(--ink-soft); }
+.t-filter select, .t-filter input { padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font-weight: 600; color: var(--ink); }
+.t-filter input { width: 130px; }
+.t-info { margin-left: auto; font-size: 14px; color: var(--ink-soft); }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1.5px solid var(--line); margin-bottom: 18px; overflow-x: auto; }
+.tabs button { padding: 10px 16px; font-weight: 700; color: var(--ink-soft); border-bottom: 3px solid transparent; margin-bottom: -1.5px; white-space: nowrap; }
+.tabs button.is-on { color: var(--green-dark); border-bottom-color: var(--green); }
+
+.panel { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 18px; }
+.panel h2 { margin: 0 0 4px; font-size: 18px; letter-spacing: -.02em; }
+.panel .note { margin: 0 0 14px; font-size: 14px; color: var(--ink-soft); line-height: 1.5; }
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.grid-2 .panel { margin-bottom: 0; }
+@media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.tile { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 18px; }
+.tile .k { font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+.tile .v { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .s { font-size: 13px; color: var(--ink-soft); }
+
+.t-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.t-table th, .t-table td { padding: 10px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.t-table th { font-size: 13px; color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
+.t-table td.num, .t-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t-table tbody tr.click { cursor: pointer; }
+.t-table tbody tr.click:hover, .t-table tbody tr.is-on { background: var(--green-soft); }
+.t-table small { color: var(--ink-soft); font-weight: 500; }
+.table-wrap { overflow-x: auto; }
+.empty { padding: 28px 10px; text-align: center; color: var(--ink-soft); }
+
+/* 막대: 한 가지 색, 값은 글자로 함께 적는다 */
+.bars { display: grid; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: 110px 1fr 120px; align-items: center; gap: 10px; font-size: 14px; }
+.bar-label { font-weight: 700; }
+.bar-track { height: 14px; background: #EDF2EE; border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--green); border-radius: 0 4px 4px 0; min-width: 0; }
+.bar-value { font-variant-numeric: tabular-nums; font-weight: 700; }
+.bar-value small { font-weight: 500; color: var(--ink-soft); }
+
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #EDF2EE; color: var(--ink-soft); white-space: nowrap; }
+.pill.ladder { background: var(--green-soft); color: var(--green-dark); }
+.pill.model { background: var(--blue-soft); color: #24507E; }
+.pill.done { background: var(--yellow-soft); color: #8A6100; }
+.pill.off { background: #F1E4E1; color: #8C3A2B; }
+
+.btn-small { padding: 7px 12px; border-radius: 10px; font-weight: 700; font-size: 14px; background: var(--green-soft); color: var(--green-dark); white-space: nowrap; }
+.btn-small:hover { background: #D3EBDF; }
+.btn-primary.btn-mid { min-height: 44px; font-size: 15px; border-radius: 12px; }
+
+/* 학생 상세·판정 확인 */
+.session { border: 1.5px solid var(--line); border-radius: 14px; margin-top: 12px; overflow: hidden; }
+.session > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; cursor: pointer; font-weight: 700; list-style: none; }
+.session > summary::-webkit-details-marker { display: none; }
+.session > summary .when { margin-left: auto; font-weight: 500; font-size: 13px; color: var(--ink-soft); }
+.turns { padding: 0 14px 12px; display: grid; gap: 10px; }
+.turn { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 15px; }
+.turn .no { font-weight: 800; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.turn .said { font-weight: 700; font-size: 16px; }
+.turn.is-cancelled .said { text-decoration: line-through; color: var(--ink-soft); }
+.turn .meta { margin-top: 3px; font-size: 13.5px; color: var(--ink-soft); line-height: 1.6; }
+.turn .ai { margin-top: 5px; padding: 8px 10px; background: var(--green-soft); border-radius: 10px; font-size: 14.5px; }
+.turn .ai b { font-size: 12.5px; color: var(--green-dark); margin-right: 6px; }
+
+.check-item { display: grid; grid-template-columns: 1fr auto; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.check-item:last-child { border-bottom: 0; }
+.check-item .said { font-weight: 800; font-size: 17px; }
+.check-item .target { font-size: 13.5px; color: var(--ink-soft); margin-top: 2px; }
+.check-item dl { display: grid; grid-template-columns: 88px 1fr; gap: 3px 10px; margin: 8px 0 0; font-size: 14.5px; }
+.check-item dt { color: var(--ink-soft); font-weight: 700; font-size: 13px; padding-top: 1px; }
+.check-item dd { margin: 0; }
+.ox { display: flex; gap: 6px; align-items: flex-start; }
+.ox button { width: 54px; height: 44px; border-radius: 12px; font-weight: 800; font-size: 14px; background: #EDF2EE; color: var(--ink-soft); }
+.ox button.on-o { background: var(--green); color: #fff; }
+.ox button.on-x { background: var(--coral); color: #fff; }
+.check-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 6px; font-size: 14px; }
+.check-bar label { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+
+/* 입력 틀 */
+.f-form, .t-dialog form { display: grid; gap: 14px; }
+.f-form label, .t-dialog label { display: grid; gap: 5px; font-weight: 700; font-size: 14px; }
+.f-form input, .f-form select, .t-dialog input:not([type=checkbox]), .t-dialog select, .t-dialog textarea {
+  padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-weight: 500; font-size: 15px; width: 100%;
+}
+.f-form small, .t-dialog small { font-weight: 500; color: var(--ink-soft); font-size: 13px; }
+.f-form { max-width: 560px; }
+.f-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.f-check { display: flex !important; align-items: center; gap: 8px; }
+.f-check input { width: 18px; height: 18px; }
+.f-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.f-preview { max-height: 120px; border-radius: 12px; border: 1.5px solid var(--line); justify-self: start; }
+.saved { color: var(--green-dark); font-weight: 700; font-size: 14px; }
+.link-box { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; background: var(--bg); border-radius: 12px; font-size: 14px; word-break: break-all; }
+
+.t-dialog { border: 0; border-radius: 20px; padding: 24px; width: min(620px, 94vw); max-height: 92vh; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.t-dialog::backdrop { background: rgba(20, 30, 28, .45); }
+.t-dialog h2 { margin: 0; font-size: 20px; }
+.t-dialog fieldset { border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; margin: 0; }
+.t-dialog legend { font-weight: 700; font-size: 14px; padding: 0 6px; }
+.slot-row { display: grid; grid-template-columns: 1fr 1.4fr 36px; gap: 8px; margin-bottom: 8px; }
+.slot-row button { border-radius: 10px; color: var(--ink-soft); font-weight: 800; }
+.slot-row button:hover { background: var(--bg); }
