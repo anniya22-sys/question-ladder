@@ -2,108 +2,32 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>질문 사다리</title>
-<link rel="icon" href="img/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css">
+<style>
+body{margin:0;background:#F4F7F3;color:#1F2A2E;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6}
+main{max-width:720px;margin:0 auto;padding:40px 20px}
+h1{font-size:26px;margin:0 0 24px}
+ul{list-style:none;margin:0;padding:0}
+li{background:#fff;border:1px solid #DFE7E2;border-radius:14px;padding:18px 20px;margin-bottom:14px}
+h2{font-size:20px;margin:0 0 6px}
+h2 span{font-size:15px;font-weight:normal;color:#5E6B70}
+p{margin:0 0 12px;color:#5E6B70;font-size:15px}
+a{display:inline-block;margin-right:8px;padding:8px 16px;border-radius:10px;background:#1F8A63;color:#fff;text-decoration:none;font-size:15px}
+a+a{background:#fff;color:#166B4C;border:1px solid #1F8A63}
+</style>
 </head>
 <body>
-<div id="app">
-
-  <header class="topbar">
-    <div class="brand">
-      <img src="img/icon.svg" alt="" width="34" height="34">
-      <span>질문 사다리</span>
-    </div>
-    <div class="topbar-right">
-      <span id="demoBadge" class="badge badge-demo" hidden>연습 모드 · AI 미연결</span>
-      <span id="whoBadge" class="badge" hidden></span>
-      <button id="exitBtn" class="btn-ghost" hidden>나가기</button>
-    </div>
-  </header>
-
-  <!-- 들어가기 -->
-  <main id="screen-login" class="screen">
-    <section class="login-card">
-      <img class="login-mascot" src="img/mascot.svg" alt="" width="120" height="120">
-      <h1>그림을 보고 영어로 말해 봐요</h1>
-      <p class="sub">선생님이 알려 준 번호를 넣고 시작하세요.</p>
-      <form id="loginForm" autocomplete="off">
-        <label for="studentInput">내 번호</label>
-        <input id="studentInput" inputmode="latin" maxlength="8" placeholder="예: A03" required>
-        <div id="classRow">
-          <label for="classInput">수업 코드</label>
-          <input id="classInput" maxlength="20" placeholder="선생님이 알려 준 코드">
-        </div>
-        <p id="loginError" class="error" role="alert" hidden></p>
-        <button class="btn-primary btn-big" type="submit">시작하기</button>
-      </form>
-    </section>
-  </main>
-
-  <!-- 과제 고르기 -->
-  <main id="screen-tasks" class="screen" hidden>
-    <div class="section-head">
-      <h2>오늘의 그림</h2>
-      <p id="taskProgress" class="sub"></p>
-    </div>
-    <div id="taskGrid" class="task-grid"></div>
-    <section id="reviewWords" class="review" hidden>
-      <h3>다시 볼 낱말</h3>
-      <p class="sub">전에 틀리게 쓴 낱말이에요. 눌러서 들어 보세요.</p>
-      <div id="reviewList" class="review-list"></div>
-    </section>
-  </main>
-
-  <!-- 활동 -->
-  <main id="screen-play" class="screen" hidden>
-    <div class="play">
-      <section class="picture-pane">
-        <button id="backBtn" class="btn-ghost back">← 그림 목록</button>
-        <figure class="picture">
-          <img id="taskImage" alt="과제 그림">
-        </figure>
-        <p class="picture-hint">Look at the picture. <span>그림을 보고 영어 문장으로 말해 보세요.</span></p>
-
-        <aside id="teacherPanel" class="teacher" hidden>
-          <h3>교사 보기</h3>
-          <div class="teacher-row"><span class="t-label">방식</span><span id="tMode" class="t-value"></span></div>
-          <div class="teacher-row"><span class="t-label">필수 정보</span><span id="tSlots" class="chips"></span></div>
-          <div class="teacher-row"><span class="t-label">도움 단계</span>
-            <ol id="tLadder" class="ladder">
-              <li data-level="0">0 열린 질문</li><li data-level="1">1 초점 질문</li><li data-level="2">2 선택 질문</li>
-              <li data-level="3">3 문장 틀</li><li data-level="4">4 시범</li>
-            </ol>
-          </div>
-          <div class="teacher-row"><span class="t-label">문법</span><span id="tGrammar" class="t-value">-</span></div>
-          <div class="teacher-row"><span class="t-label">철자</span><span id="tSpelling" class="t-value">-</span></div>
-          <div class="teacher-row"><span class="t-label">지수</span><span id="tIndex" class="t-value">-</span></div>
-        </aside>
-      </section>
-
-      <section class="chat-pane">
-        <div id="chat" class="chat" aria-live="polite"></div>
-
-        <form id="answerForm" class="answer" autocomplete="off">
-          <button id="micBtn" type="button" class="btn-round" title="말하기" aria-label="말하기" hidden>
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.6a6 6 0 0 0 5-5.9Z"/></svg>
-          </button>
-          <input id="answerInput" placeholder="Type your sentence here" maxlength="200" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" lang="en">
-          <button id="sendBtn" class="btn-primary" type="submit">보내기</button>
-        </form>
-        <div id="doneBar" class="done-bar" hidden>
-          <button id="nextBtn" class="btn-primary btn-big">다음 그림 →</button>
-        </div>
-      </section>
-    </div>
-  </main>
-
-</div>
-
-<script src="config.js"></script>
-<script src="engine.js"></script>
-<script src="demo.js"></script>
-<script src="app.js"></script>
+<main>
+  <h1>질문 사다리</h1>
+  <ul>
+    <li>
+      <h2>v1 <span>시제품 · 2027-01-02</span></h2>
+      <p>질문 사다리 5단계와 완성 문장 제시, 응답 취소, 철자 오류 따로 기록, 교사 화면(요약·학생·과제·해 보기·판정 확인·설정), 학생 명단과 학년, 누적 안내</p>
+      <a href="v1/">학생 화면</a> <a href="v1/teacher.html">교사 화면</a>
+    </li>
+  </ul>
+</main>
 </body>
 </html>
