@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <rect width="400" height="300" fill="#FDEFD8"/>
+  <!-- 벽 타일 -->
+  <g stroke="#F3DDBB" stroke-width="2"><path d="M0 60h400M0 100h400M0 140h400M50 20v160M110 20v160M170 20v160M230 20v160M290 20v160M350 20v160"/></g>
+  <!-- 창문 -->
+  <rect x="24" y="30" width="96" height="84" rx="6" fill="#BFE6F7" stroke="#fff" stroke-width="8"/>
+  <path d="M72 30v84M24 72h96" stroke="#fff" stroke-width="6"/>
+  <!-- 선반 -->
+  <rect x="270" y="56" width="110" height="8" rx="3" fill="#B9783F"/>
+  <rect x="282" y="30" width="18" height="26" rx="4" fill="#F0705A"/><rect x="308" y="36" width="18" height="20" rx="4" fill="#5BB565"/><rect x="334" y="26" width="18" height="30" rx="4" fill="#4E8FD9"/>
+  <!-- 조리대 -->
+  <rect y="196" width="400" height="104" fill="#8FB8C9"/>
+  <rect y="186" width="400" height="16" fill="#E9EEF0"/>
+  <g fill="#7AA6B8"><rect x="16" y="214" width="110" height="74" rx="6"/><rect x="274" y="214" width="110" height="74" rx="6"/></g>
+  <g fill="#E9EEF0"><rect x="60" y="222" width="22" height="6" rx="3"/><rect x="318" y="222" width="22" height="6" rx="3"/></g>
+  <!-- 가스레인지 -->
+  <rect x="140" y="202" width="120" height="98" rx="6" fill="#5E6B70"/>
+  <g fill="#FFC94A"><circle cx="164" cy="220" r="6"/><circle cx="188" cy="220" r="6"/><circle cx="212" cy="220" r="6"/><circle cx="236" cy="220" r="6"/></g>
+  <rect x="154" y="238" width="92" height="52" rx="6" fill="#3B4549"/>
+  <!-- 냄비와 김 -->
+  <g>
+    <path d="M250 118c-8-10 8-16 0-28M270 122c-8-10 8-16 0-28M290 118c-8-10 8-16 0-28" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <rect x="228" y="140" width="84" height="48" rx="8" fill="#D94B3D"/>
+    <rect x="222" y="134" width="96" height="12" rx="6" fill="#B93C30"/>
+    <rect x="212" y="152" width="18" height="8" rx="4" fill="#B93C30"/><rect x="310" y="152" width="18" height="8" rx="4" fill="#B93C30"/>
+    <path d="M232 144h76" stroke="#F2A65A" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <!-- 남자 -->
+  <g>
+    <rect x="118" y="120" width="84" height="110" rx="24" fill="#4E8FD9"/>
+    <path d="M134 150h52v76h-52z" fill="#fff"/>
+    <path d="M140 150c0-16 40-16 40 0" stroke="#fff" stroke-width="6" fill="none"/>
+    <circle cx="160" cy="88" r="30" fill="#F3C9A5"/>
+    <path d="M130 84c2-26 58-26 60 0-18-10-42-10-60 0z" fill="#3B2A22"/>
+    <!-- 요리 모자 -->
+    <path d="M136 66c-18-6-12-34 8-28 4-18 36-18 40 0 20-6 26 22 8 28z" fill="#fff" stroke="#E3E8EA" stroke-width="2"/>
+    <rect x="138" y="62" width="52" height="12" rx="3" fill="#fff" stroke="#E3E8EA" stroke-width="2"/>
+    <circle cx="150" cy="92" r="3" fill="#3B2A22"/><circle cx="172" cy="92" r="3" fill="#3B2A22"/>
+    <path d="M152 104q9 7 18 0" stroke="#3B2A22" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <!-- 팔과 국자 -->
+    <path d="M196 146l44-8" stroke="#4E8FD9" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="244" cy="137" r="9" fill="#F3C9A5"/>
+    <path d="M246 132l22-30" stroke="#8E5A2C" stroke-width="6" stroke-linecap="round"/>
+    <path d="M250 136l14 6" stroke="#8E5A2C" stroke-width="0"/>
+  </g>
+</svg>

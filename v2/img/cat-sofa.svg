@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <rect width="400" height="300" fill="#F7E9DA"/>
+  <rect y="224" width="400" height="76" fill="#D9B98F"/>
+  <!-- 창문과 액자 -->
+  <rect x="34" y="28" width="104" height="90" rx="6" fill="#2F3E6B" stroke="#fff" stroke-width="8"/>
+  <circle cx="108" cy="56" r="13" fill="#FFE9A6"/>
+  <g fill="#fff"><circle cx="58" cy="50" r="2"/><circle cx="76" cy="84" r="2"/><circle cx="116" cy="96" r="2"/><circle cx="62" cy="100" r="1.5"/></g>
+  <rect x="270" y="36" width="78" height="60" rx="4" fill="#fff" stroke="#B9783F" stroke-width="6"/>
+  <path d="M278 88l20-26 14 16 10-10 18 20z" fill="#5BB565"/><circle cx="330" cy="54" r="7" fill="#FFC94A"/>
+  <!-- 스탠드 -->
+  <rect x="364" y="120" width="6" height="110" fill="#8E5A2C"/><path d="M346 120l8-36h26l8 36z" fill="#FFC94A"/><rect x="352" y="228" width="30" height="8" rx="3" fill="#8E5A2C"/>
+  <!-- 소파 -->
+  <rect x="40" y="112" width="290" height="110" rx="26" fill="#4E8FD9"/>
+  <rect x="22" y="150" width="50" height="92" rx="20" fill="#3F7CC4"/>
+  <rect x="298" y="150" width="50" height="92" rx="20" fill="#3F7CC4"/>
+  <rect x="62" y="186" width="246" height="46" rx="14" fill="#6AA5E6"/>
+  <rect x="50" y="236" width="14" height="22" rx="4" fill="#8E5A2C"/><rect x="306" y="236" width="14" height="22" rx="4" fill="#8E5A2C"/>
+  <rect x="236" y="128" width="62" height="58" rx="14" fill="#FFC94A" transform="rotate(8 267 157)"/>
+  <!-- 고양이 -->
+  <g>
+    <path d="M214 192c34 4 46-18 30-28" stroke="#8D949A" stroke-width="12" stroke-linecap="round" fill="none"/>
+    <ellipse cx="166" cy="176" rx="62" ry="24" fill="#A7AEB4"/>
+    <path d="M134 164q10-10 20 0M162 160q10-10 20 0M190 164q10-10 20 0" stroke="#8D949A" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="108" cy="168" r="28" fill="#A7AEB4"/>
+    <path d="M86 150l-2-24 20 12zM130 150l4-24-20 12z" fill="#A7AEB4"/>
+    <path d="M90 142l-1-9 8 5zM127 142l2-9-8 5z" fill="#F5A9A0"/>
+    <path d="M92 168q7 6 14 0M112 168q7 6 14 0" stroke="#3B2A22" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M109 176l-4 5h8z" fill="#F5A9A0"/>
+    <path d="M84 178l-16-3M84 184l-15 4M134 178l16-3M134 184l15 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="96" cy="196" rx="16" ry="8" fill="#BFC5CA"/><ellipse cx="128" cy="198" rx="16" ry="8" fill="#BFC5CA"/>
+  </g>
+  <!-- Zzz -->
+  <g font-family="Arial, sans-serif" font-weight="700" fill="#5E6B70">
+    <text x="150" y="126" font-size="20">z</text><text x="168" y="108" font-size="26">z</text><text x="192" y="84" font-size="34">Z</text>
+  </g>
+</svg>
